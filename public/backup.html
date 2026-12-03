@@ -35,7 +35,7 @@
         <h2 id="restore-heading">Restore backup</h2>
         <p>Review a backup before restoring. Missing links, custom quizzes, and quiz attempts are added to your existing lists. Existing copies are kept when IDs match.</p>
 
-        <form id="restore-form">
+        <form id="restore-form"><label for="restore-mode">Restore mode</label><select id="restore-mode"><option value="merge">Merge with existing data</option><option value="replace">Replace with backup</option></select><label id="replace-files-label" class="backup-checkbox" hidden><input id="replace-files" type="checkbox"> Also replace uploaded files and wallpapers</label>
           <label for="backup-file">Backup file (JSON / JSONL)</label>
           <input id="backup-file" type="file" accept=".json,.jsonl,application/json,application/x-ndjson" required>
           <button id="review-backup" type="submit">Review backup</button>
@@ -84,4 +84,5 @@
   </main>
 <script type="module" src="./features/settings/data-reset.js"></script></body>
 </html>
+
 
