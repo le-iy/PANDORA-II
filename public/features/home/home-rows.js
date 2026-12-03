@@ -1,4 +1,4 @@
-export function showHomeRows(list, entries, emptyMessage) {
+﻿export function showHomeRows(list, entries, emptyMessage) {
   if (entries.length === 0) {
     const empty = document.createElement("li");
     empty.className = "home-empty";
@@ -7,7 +7,7 @@ export function showHomeRows(list, entries, emptyMessage) {
     return;
   }
 
-  const rows = entries.map(({ title, detail, state, href, newTab, icon, badge, quizProgress }) => {
+  const rows = entries.map(({ title, detail, state, href, newTab, icon, badge, quizProgress, deadlineLabel, deadlineTime }) => {
     const row = document.createElement("li");
     row.className = "home-data-row";
 
@@ -46,7 +46,7 @@ export function showHomeRows(list, entries, emptyMessage) {
     }
 
     if (icon) row.append(icon);
-    row.append(copy);
+    row.append(copy); if (deadlineLabel) { const due = document.createElement("div"); due.className = "home-task-deadline"; const date = document.createElement("span"); date.textContent = deadlineLabel; if (state) date.dataset.state = state; due.append(date); if (deadlineTime) { const time = document.createElement("small"); time.textContent = deadlineTime; due.append(time); } row.append(due); }
     if (badge) {
       const status = document.createElement("span");
       status.className = "home-quiz-status";
