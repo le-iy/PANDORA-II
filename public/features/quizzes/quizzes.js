@@ -1,3 +1,4 @@
+﻿import { openQuestionBank } from "./quiz-preview.js";
 import { themeAsset } from "../../services/theme-packs.js";
 import {
   loadCourseCatalog,
@@ -84,7 +85,7 @@ function createQuizCard(quiz, state, course, { onStart, onManage }) {
   });
 
   const actions = element("div", "quiz-card-actions");
-  actions.append(start);
+  actions.append(start); const preview = element("button", "quiz-card-preview", "Preview"); preview.type = "button"; preview.setAttribute("aria-haspopup", "dialog"); preview.setAttribute("aria-label", `Preview questions: ${quiz.title}`); preview.addEventListener("click", () => openQuestionBank(quiz, preview)); actions.append(preview);
 
   if (quiz.source === "custom" && quiz.id != null) {
     const manage = element("button", "quiz-card-manage", "Manage quiz");
