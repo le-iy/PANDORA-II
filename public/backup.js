@@ -1,4 +1,5 @@
-﻿import { buildBackupParts, readLargeBackup } from "./services/large-backup.js";
+﻿import { planReplacementRestore, restoreReplacementBackup } from "./services/study-backup.js";
+import { buildBackupParts, readLargeBackup } from "./services/large-backup.js";
 import { applySavedSettings } from "./features/settings/settings.js";
 import { saveExportFile, wireStudyReport } from "./components/study-report-export.js";
 import {
@@ -79,7 +80,7 @@ restoreForm.addEventListener("submit", async (event) => {
 
   try {
     const backup = parseStudyBackup(file.name.toLowerCase().endsWith(".jsonl") ? await readLargeBackup(file) : await file.text());
-    pendingPlan = await planStudyRestore(backup);
+    const replacing = document.querySelector("#restore-mode").value === "replace"; pendingPlan = replacing ? await planReplacementRestore(backup, document.querySelector("#replace-files").checked) : await planStudyRestore(backup);
 
     summary.textContent =
       `Restore ${amount(pendingPlan.entries.length, "entry", "entries")} ` +
@@ -90,7 +91,7 @@ restoreForm.addEventListener("submit", async (event) => {
       `${amount(pendingPlan.skippedWallpapers, "existing wallpaper")} will be skipped. ` +
       "Restore needs enough available browser storage.";
 
-    confirm.hidden = pendingPlan.entries.length + pendingPlan.pdfs.length + pendingPlan.wallpapers.length === 0;
+    if (replacing) summary.textContent = "Replace saved study data with " + pendingPlan.entries.length + " backup entries. Existing settings and study records not present in this backup will be removed. " + (pendingPlan.replaceFiles ? "Uploaded files and wallpapers not present in the backup will also be deleted." : "Existing uploaded files and wallpapers will be retained; missing files will be added."); confirm.textContent = replacing ? "Replace with backup" : "Restore missing items"; confirm.hidden = !replacing && pendingPlan.entries.length + pendingPlan.pdfs.length + pendingPlan.wallpapers.length === 0;
     cancel.textContent = confirm.hidden ? "Close" : "Cancel";
     restoreStatus.textContent = "";
     status.textContent = "";
@@ -122,7 +123,7 @@ confirm.addEventListener("click", async () => {
   };
 
   try {
-    await restoreStudyBackup(pendingPlan, progress);
+    if (pendingPlan.replaceEntries) { await restoreReplacementBackup(pendingPlan, progress); } else { await restoreStudyBackup(pendingPlan, progress); }
     applySavedSettings();
     restoreForm.reset();
     dialog.close();
@@ -156,3 +157,5 @@ dialog.addEventListener("close", () => {
   pendingPlan = null;
   reviewButton.focus();
 });
+
+const restoreMode = document.querySelector("#restore-mode"); const replaceFiles = document.querySelector("#replace-files"); const syncRestoreMode = () => { document.querySelector("#replace-files-label").hidden = restoreMode.value !== "replace"; if (restoreMode.value !== "replace") replaceFiles.checked = false; }; restoreMode.addEventListener("change",syncRestoreMode); restoreForm.addEventListener("reset",()=>queueMicrotask(syncRestoreMode)); syncRestoreMode(); confirm.addEventListener("click",event=>{if(pendingPlan?.replaceEntries && !restoring && window.prompt("This overwrites existing study data. Keep a verified recovery backup. Type RESTORE to continue.")!=="RESTORE"){event.preventDefault();event.stopImmediatePropagation();}},true);
