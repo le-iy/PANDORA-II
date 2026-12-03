@@ -1,4 +1,4 @@
-import { decodeBackupPdf, encodeBackupPdf, validateBackupPdf } from "./backup-pdfs.js";
+﻿import { decodeBackupPdf, encodeBackupPdf, validateBackupPdf } from "./backup-pdfs.js";
 import { listStoredPdfIds, listStoredPdfs, storePdf } from "./pdf-storage.js";
 import { isUploadedWallpaper, listWallpapers, readWallpaper, restoreWallpaper } from "./wallpaper-storage.js";
 
@@ -54,7 +54,7 @@ function validateWallpaper(record) {
 }
 
 export function parseStudyBackup(text) {
-  const backup = JSON.parse(text);
+  const backup = typeof text === "string" ? JSON.parse(text) : text;
   if (backup?.app !== appName || ![1, 2, 3].includes(backup.version) ||
       !backup.entries || typeof backup.entries !== "object" || Array.isArray(backup.entries)) {
     throw new Error("Invalid backup format.");
@@ -139,3 +139,4 @@ export async function restoreStudyBackup(plan, progress) {
     }
   }
 }
+

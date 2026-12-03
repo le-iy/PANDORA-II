@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -23,11 +23,11 @@
 
         <label class="backup-checkbox">
           <input id="include-pdfs" type="checkbox" checked>
-          Include uploaded PDFs
+          Include uploaded files
         </label>
 
         <button class="backup-primary" id="export-backup" type="button">
-          Export JSON
+          Export backup
         </button>
       </section>
 
@@ -36,8 +36,8 @@
         <p>Review a backup before restoring. Missing links, custom quizzes, and quiz attempts are added to your existing lists. Existing copies are kept when IDs match.</p>
 
         <form id="restore-form">
-          <label for="backup-file">Backup JSON file</label>
-          <input id="backup-file" type="file" accept=".json,application/json" required>
+          <label for="backup-file">Backup file (JSON / JSONL)</label>
+          <input id="backup-file" type="file" accept=".json,.jsonl,application/json,application/x-ndjson" required>
           <button id="review-backup" type="submit">Review backup</button>
         </form>
       </section>

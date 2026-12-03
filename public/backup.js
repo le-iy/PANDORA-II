@@ -1,3 +1,4 @@
+﻿import { buildBackupParts, readLargeBackup } from "./services/large-backup.js";
 import { applySavedSettings } from "./features/settings/settings.js";
 import { saveExportFile, wireStudyReport } from "./components/study-report-export.js";
 import {
@@ -46,9 +47,9 @@ exportButton.addEventListener("click", async () => {
     const timestamp = backup.exportedAt.replaceAll(":", "-");
 
     saveExportFile(
-      [JSON.stringify(backup)],
-      `pandora-ii-backup-${timestamp}.json`,
-      "application/json",
+      buildBackupParts(backup),
+      `pandora-ii-backup-${timestamp}.jsonl`,
+      "application/x-ndjson",
     );
 
     status.textContent =
@@ -77,7 +78,7 @@ restoreForm.addEventListener("submit", async (event) => {
   status.textContent = "Reading backup…";
 
   try {
-    const backup = parseStudyBackup(await file.text());
+    const backup = parseStudyBackup(file.name.toLowerCase().endsWith(".jsonl") ? await readLargeBackup(file) : await file.text());
     pendingPlan = await planStudyRestore(backup);
 
     summary.textContent =
