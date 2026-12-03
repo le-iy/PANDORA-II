@@ -1,4 +1,4 @@
-import { builtInIconPacks, themePacks } from "../../services/theme-packs.js";
+﻿import { builtInIconPacks, themePacks } from "../../services/theme-packs.js";
 import { globalIcons } from "../../services/theme-packs.js";
 import { activeThemePack, celestialIcons, hangyodonIcons, kuromiIcons, nailongIcons, themeAsset, themeStorageKey } from "../../services/theme-packs.js";
 
@@ -336,3 +336,5 @@ export function createTaskIcon(task) {
   icon.append(image);
   return icon;
 }
+
+
