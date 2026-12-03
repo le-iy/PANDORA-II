@@ -64,3 +64,4 @@ export function storePdf(record) {
 export function deleteStoredPdf(id) {
   return runTransaction("readwrite", (store) => store.delete(id));
 }export function clearStoredPdfs() { return runTransaction("readwrite", store => store.clear()); }
+export const replaceStoredPdf = record => runTransaction("readwrite", store => store.put(record));
