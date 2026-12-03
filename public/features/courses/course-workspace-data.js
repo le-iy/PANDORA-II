@@ -1,6 +1,6 @@
-import { createTaskIcon } from "./course-icon.js";
+﻿import { createTaskIcon } from "./course-icon.js";
 import { normalizeCourseCode } from "../../services/course-catalog.js";
-import { loadQuizzes } from "../../services/quiz-catalog.js";
+import { loadQuizzes, loadQuizHistory, quizRewardKey } from "../../services/quiz-catalog.js";
 import {
   loadResourceCatalog,
   resolveResourceUrl,
@@ -82,7 +82,7 @@ export async function loadWorkspaceRows(section, code) {
       normalizeCourseCode(item.courseCode) === code,
     )
     .map((item) => ({
-      ...section.describe(item),
+      ...section.describe(item), completed: section.id === "tasks" ? Boolean(item.completed) : section.id === "quizzes" ? loadQuizHistory().some(attempt => attempt.quizId != null && item.id != null ? attempt.quizId === item.id : (attempt.rewardKey ?? quizRewardKey(attempt)) === quizRewardKey(item)) : false,
       folderKey: JSON.stringify([section.id, item.source ?? "", item.id ?? [item.title, item.url ?? ""]]),
     }));
 }
