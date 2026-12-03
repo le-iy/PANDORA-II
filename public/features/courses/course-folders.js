@@ -1,3 +1,4 @@
+﻿import { createCourseDragDrop } from "./course-drag-drop.js";
 import { renderQuizEditor } from "../quizzes/quiz-editor.js"; import { saveCustomQuiz } from "../../services/quiz-catalog.js"; import { folderPicker } from "./course-quick-actions.js";
 import { createCourseQuickActions } from "./course-quick-actions.js"; import { loadWorkspaceRows } from "./course-workspace-data.js";
 import { themeAsset } from "../../services/theme-packs.js";
@@ -38,7 +39,7 @@ export function mountCourseFolders(workspace, panelGrid, panels, courseCode) {
   status.setAttribute("role", "status");
   let editing = "";
   let folders = [];
-  let assignments = {};
+  let assignments = {}; const dragDrop = createCourseDragDrop(workspace, (payload, destination) => { if (destination !== null && !folders.some(f => f.id === destination)) return; if (payload.type === "item") { if (!panels.some(p => p.rows?.some(r => r.folderKey === payload.key))) return; if ((assignments[payload.key] ?? null) === destination) return; const next = {...assignments}; if (destination) next[payload.key] = destination; else delete next[payload.key]; update(folders, next, "Item moved."); } else if (payload.type === "folder") { const folder = folders.find(f => f.id === payload.key); if (!folder || parentOf(folder) === destination) return; if (destination === folder.id || lineage(destination).some(f => f.id === folder.id)) { status.textContent = "Cannot move a folder into itself or its subfolders."; return; } if (folders.some(f => f.id !== folder.id && parentOf(f) === destination && f.name.toLowerCase() === folder.name.toLowerCase())) { status.textContent = "A folder with that name already exists there."; return; } update(folders.map(f => f.id === folder.id ? {...f,parentId:destination} : f), assignments, "Folder moved."); } }); 
 
   function button(label, action) {
     const el = make("button", label);
@@ -65,7 +66,7 @@ export function mountCourseFolders(workspace, panelGrid, panels, courseCode) {
   section.append(header, status, list, dialog);
   const unfiled = make("h2", "Unfiled items");
   unfiled.className = "course-unfiled-title";
-  panelGrid.before(section, unfiled);
+  panelGrid.before(section, unfiled); dragDrop.target(panelGrid, null, true); dragDrop.target(unfiled, null, true);
 
   function openEditor(folder) {
     resetEditor();
@@ -94,7 +95,7 @@ export function mountCourseFolders(workspace, panelGrid, panels, courseCode) {
     return true;
   }
 
-  function addMoveControl(row, item) {
+  function addMoveControl(row, item) { dragDrop.source(item, {type:"item",key:row.folderKey});
     if (!folders.length) return;
     const select = make("select");
     select.setAttribute("aria-label", "Move " + row.title + " to folder");
@@ -155,7 +156,7 @@ export function mountCourseFolders(workspace, panelGrid, panels, courseCode) {
     const path = lineage(activeFolder);
     const controls = [button("Folders", () => visit(null)), ...path.map(folder => button(folder.name, () => visit(folder.id)))];
     controls.at(-1).setAttribute("aria-current", "location");
-    breadcrumb.replaceChildren(...controls);
+    breadcrumb.replaceChildren(...controls); controls.forEach((control,index) => dragDrop.target(control,index === 0 ? null : path[index-1].id));
     breadcrumb.hidden = path.length === 0;
     title.textContent = path.at(-1)?.name ?? "Folders";
     create.textContent = activeFolder ? "+ New subfolder" : "+ New folder";
@@ -164,7 +165,7 @@ export function mountCourseFolders(workspace, panelGrid, panels, courseCode) {
     list.replaceChildren();
     siblings.forEach((folder, index) => {
       const card = make("div");
-      card.className = "course-folder-card";
+      card.className = "course-folder-card"; dragDrop.source(card,{type:"folder",key:folder.id}); dragDrop.target(card,folder.id);
       const open = button("", () => visit(folder.id));
       open.style.cssText = "width:100%;min-height:64px;padding-inline-end:54px;background:transparent;border:0;text-align:start;overflow-wrap:anywhere";
       const icon = make("img");
@@ -293,4 +294,8 @@ export function mountCourseFolders(workspace, panelGrid, panels, courseCode) {
   });
   render();
 }
+
+
+
+
 
