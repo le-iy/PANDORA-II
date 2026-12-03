@@ -1,4 +1,4 @@
-import { isUploadedWallpaper, listWallpapers, readWallpaper, saveWallpaper } from "../../services/wallpaper-storage.js";
+﻿import { isUploadedWallpaper, listWallpapers, readWallpaper, saveWallpaper } from "../../services/wallpaper-storage.js";
 import { bundledWallpaperUrl, customBackgrounds } from "../../services/preferences.js";
 import { applyCustomPalette, customPaletteFields, customPaletteMode } from "../../services/preferences.js";
 import { globalIcons } from "../../services/theme-packs.js";
@@ -171,7 +171,7 @@ export function renderSettings(container) {
             <section class="settings-card" data-section="backup"
               aria-labelledby="settings-backup-heading">
               <h2 id="settings-backup-heading" tabindex="-1">Backup &amp; Restore</h2>
-              <p>Export or restore study data and uploaded PDFs, or export a CSV report.</p>
+              <p>Back up, restore, export reports, or selectively clear your study data.</p>
               <a class="settings-action" data-backup>Open Backup &amp; Restore</a>
             </section>
           </div>
