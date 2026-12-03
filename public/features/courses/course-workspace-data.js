@@ -1,4 +1,5 @@
-﻿import { createTaskIcon } from "./course-icon.js";
+﻿import { themeAsset } from "../../services/theme-packs.js";
+import { createTaskIcon } from "./course-icon.js";
 import { normalizeCourseCode } from "../../services/course-catalog.js";
 import { loadQuizzes, loadQuizHistory, quizRewardKey } from "../../services/quiz-catalog.js";
 import {
@@ -27,10 +28,10 @@ function describeTask(task) {
 }
 
 function describeQuiz(quiz) {
-  const count = quiz.questions.length;
+  const count = quiz.questions.length; const icon = document.createElement("span"); icon.className = "resource-file-icon"; const image = document.createElement("img"); image.src = themeAsset("icons/navigation/quizzes-tab.svg"); image.width = image.height = 24; image.alt = ""; icon.append(image);
 
   return {
-    title: quiz.title,
+    icon, title: quiz.title,
     detail: `${count} ${count === 1 ? "question" : "questions"}`,
     href: quiz.id == null ? null : `#/quizzes/${encodeURIComponent(quiz.id)}`,
   };
@@ -86,3 +87,4 @@ export async function loadWorkspaceRows(section, code) {
       folderKey: JSON.stringify([section.id, item.source ?? "", item.id ?? [item.title, item.url ?? ""]]),
     }));
 }
+
