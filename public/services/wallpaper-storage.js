@@ -33,3 +33,4 @@ export const saveWallpaper = wallpaper => requestWallpaper("readwrite", store =>
 
 export const restoreWallpaper = wallpaper => requestWallpaper("readwrite", store => store.add(wallpaper));
 export function clearStoredWallpapers() { return requestWallpaper("readwrite", store => store.clear()); }
+export const deleteStoredWallpaper = id => requestWallpaper("readwrite", store => store.delete(id));
