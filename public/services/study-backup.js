@@ -5,6 +5,8 @@ import { isUploadedWallpaper, listWallpapers, readWallpaper, restoreWallpaper } 
 const appName = "PANDORA II";
 const storagePrefix = "pandora-ii.";
 const mergeKeys = new Map([
+  ["pandora-ii.tasks", "id"],
+  ["pandora-ii.archived-task-rewards", "id"],
   ["pandora-ii.saved-resources", "id"],
   ["pandora-ii.custom-quizzes", "id"],
   ["pandora-ii.quiz-history", "attemptId"],
@@ -77,7 +79,7 @@ export function parseStudyBackup(text) {
 function planEntry([key, incoming]) {
   const current = localStorage.getItem(key);
   if (current === null) return { value: incoming, merged: false };
-  const identity = mergeKeys.get(key);
+  if (key.startsWith("pandora-ii.schedule.")) { try { const existing = JSON.parse(current); const candidates = JSON.parse(incoming); if (!Array.isArray(existing) || !Array.isArray(candidates)) return null; const signature = event => JSON.stringify(Object.entries(event).sort(([a],[b]) => a.localeCompare(b))); const seen = new Set(existing.map(signature)); const missing = candidates.filter(event => { const sig = signature(event); if (seen.has(sig)) return false; seen.add(sig); return true; }); return missing.length ? { value: JSON.stringify([...existing,...missing]), merged: true } : null; } catch { return null; } } const identity = mergeKeys.get(key);
   if (!identity) return null;
   try {
     const existing = JSON.parse(current);
@@ -139,4 +141,8 @@ export async function restoreStudyBackup(plan, progress) {
     }
   }
 }
+
+export async function planReplacementRestore(backup, replaceFiles = false) { const merged = await planStudyRestore(backup); return { ...merged, entries: backup.entries, mergedEntries: 0, skippedEntries: 0, replaceEntries: true, replaceFiles, pdfs: replaceFiles ? backup.pdfs : merged.pdfs, wallpapers: replaceFiles ? backup.wallpapers : merged.wallpapers, skippedPdfs: replaceFiles ? 0 : merged.skippedPdfs, skippedWallpapers: replaceFiles ? 0 : merged.skippedWallpapers }; }
+export async function restoreReplacementBackup(plan, progress) { const { replaceStoredPdf, deleteStoredPdf } = await import("./pdf-storage.js"); const { saveWallpaper, deleteStoredWallpaper } = await import("./wallpaper-storage.js"); if (plan.replaceFiles) { const keepPdfs = new Set(plan.pdfs.map(p => p.id)); const keepWalls = new Set(plan.wallpapers.map(w => w.id)); for (const pdf of plan.pdfs) { await replaceStoredPdf(decodeBackupPdf(pdf)); progress.restoredPdfs++; } for (const wallpaper of plan.wallpapers) { const {file} = decodeBackupPdf(wallpaper); await saveWallpaper({id:wallpaper.id,name:wallpaper.name,image:file.slice(0,file.size,wallpaper.type)}); progress.restoredWallpapers++; } for (const id of await listStoredPdfIds()) if (!keepPdfs.has(id)) await deleteStoredPdf(id); for (const {id} of await listWallpapers()) if (!keepWalls.has(id)) await deleteStoredWallpaper(id); } else { await restoreStudyBackup({...plan,entries:[]},progress); } const previous = Object.entries(localStorage).filter(([key]) => key.startsWith(storagePrefix)); try { for (const [key] of previous) localStorage.removeItem(key); for (const [key,value] of plan.entries) { localStorage.setItem(key,value); progress.restoredEntries++; } } catch(error) { for (const key of Object.keys(localStorage)) if (key.startsWith(storagePrefix)) localStorage.removeItem(key); for (const [key,value] of previous) localStorage.setItem(key,value); progress.restoredEntries=0; throw error; } }
+
 
