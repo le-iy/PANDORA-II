@@ -1,3 +1,4 @@
+﻿import { getCourseExperience } from "../../services/experience.js";
 import { courseSemesterLabel } from "../../services/course-catalog.js";
 import { mountCourseFolders } from "./course-folders.js";
 import {
@@ -27,24 +28,7 @@ function loadStylesheet() {
   document.head.append(link);
 }
 
-function showCourseProgress(workspace, course) {
-  const section = workspace.querySelector("[data-course-progress]");
-  const label = section.querySelector("[data-progress-label]");
-  const bar = section.querySelector("progress");
-  const value = Number(course.progress);
-
-  section.hidden = false;
-
-  if (course.progress == null || course.progress === "" || !Number.isFinite(value)) {
-    label.textContent = "No progress recorded";
-    return;
-  }
-
-  const percentage = Math.min(100, Math.max(0, value));
-  label.textContent = `${percentage}%`;
-  bar.value = percentage;
-  bar.hidden = false;
-}
+function showCourseProgress(workspace, panels) { const stats = ["quizzes", "tasks"].map(id => { const rows = panels.find(p => p.section.id === id)?.rows ?? []; const done = rows.filter(r => r.completed).length; return { id, total: rows.length, done, percent: rows.length ? done / rows.length * 100 : 0 }; }); const active = stats.filter(s => s.total > 0); const overall = active.length ? active.reduce((sum,s) => sum + s.percent,0) / active.length : 0; const [q,t] = stats; const section = workspace.querySelector("[data-course-progress]"); section.hidden = false; section.innerHTML = `<div class="cp-rings" style="--quiz:${q.percent}%;--task:${t.percent}%"><div class="cp-inner"><strong>${Number(overall.toFixed(1))}%</strong></div></div>${stats.map(s => `<div class="cp-stat cp-${s.id}"><div class="cp-stat-heading"><div><strong>${s.id === "quizzes" ? "Quizzes" : "Tasks"}</strong><small>${s.done}/${s.total} ${s.id} completed</small></div><b>${Number(s.percent.toFixed(1))}%</b></div><div class="cp-track"><i style="width:${s.percent}%"></i></div></div>`).join("")}`; }
 
 function openRenameCourse(workspace, trigger, course, onSaved) {
   const dialog = document.createElement("dialog");
@@ -92,7 +76,7 @@ function openRenameCourse(workspace, trigger, course, onSaved) {
       savedName = name === course.name ? name : saveCourseName(course.code, name);
     } catch (error) {
       console.error("Could not rename course.", error);
-      status.textContent = "Couldn’t save the name. Try again.";
+      status.textContent = "Couldnâ€™t save the name. Try again.";
       return;
     }
 
@@ -128,21 +112,14 @@ export async function renderCourseWorkspace(container, code) {
         <div>
           <p class="course-detail-code" data-course-code hidden></p>
           <h1 id="course-workspace-heading">Course workspace</h1>
-          <p class="course-detail-meta" data-course-status role="status">Loading course…</p>
+          <p class="course-detail-meta" data-course-status role="status">Loading courseâ€¦</p>
         </div>
       </div>
 
-      <div class="course-detail-progress" data-course-progress hidden>
-        <p>
-          <span>Course progress</span>
-          <strong data-progress-label></strong>
-        </p>
-        <progress max="100" aria-label="Course progress" hidden></progress>
-      </div>
     </header>
 
     <p data-course-feedback role="status" hidden></p>
-    <div class="course-detail-panels" data-panels hidden></div>
+    <div class="course-detail-panels" data-panels hidden></div><aside class="cp-dashboard" data-course-progress hidden></aside>
   `;
 
   container.replaceChildren(workspace);
@@ -164,7 +141,7 @@ export async function renderCourseWorkspace(container, code) {
   } catch (error) {
     console.error("Could not load course workspace.", error);
     if (workspace.parentElement === container) {
-      status.textContent = "Couldn’t load the course. Try refreshing the page.";
+      status.textContent = "Couldnâ€™t load the course. Try refreshing the page.";
     }
     return;
   }
@@ -206,8 +183,8 @@ export async function renderCourseWorkspace(container, code) {
   codeLabel.textContent = course.code;
   codeLabel.hidden = false;
   showCourseName();
-  status.textContent = `${type} · ${semester}`;
-  showCourseProgress(workspace, course);
+  status.textContent = `${type} \u00B7 ${semester}`;
+
 
   const panels = workspaceSections.map((section) => {
     const panel = createWorkspacePanel(section);
@@ -263,6 +240,8 @@ export async function renderCourseWorkspace(container, code) {
   }));
 
   if (workspace.parentElement === container) {
-    mountCourseFolders(workspace, panelGrid, panels, courseCode);
+    showCourseProgress(workspace, panels); getCourseExperience(courseCode).then(({totalExp}) => { const dashboard = workspace.querySelector("[data-course-progress]"); if (!dashboard || !workspace.isConnected) return; const card = document.createElement("div"); card.className = "cp-exp"; card.innerHTML = `<span>Total EXP Earned</span><strong>${totalExp.toLocaleString("en-US")} EXP</strong>`; dashboard.querySelector(".cp-exp")?.remove(); dashboard.append(card); }).catch(error => console.error("Could not load course EXP.", error)); mountCourseFolders(workspace, panelGrid, panels, courseCode);
   }
 }
+
+
