@@ -1,4 +1,4 @@
-import { createTaskIcon } from "../courses/course-icon.js";
+﻿import { createTaskIcon } from "../courses/course-icon.js";
 import { parseScheduleDate, scheduleDateKey } from "../../services/schedule-events.js";
 import { readTasks } from "../../services/task-store.js";
 import { showHomeRows } from "./home-rows.js";
@@ -18,7 +18,7 @@ function taskRow(task, deadline, todayKey) {
     deadlineLabel = `Due ${formatted}`;
 
     if (key < todayKey) {
-      deadlineLabel = `Overdue · ${formatted}`;
+      deadlineLabel = `Overdue \u00B7 ${formatted}`;
       state = "overdue";
     } else if (key === todayKey) {
       deadlineLabel = "Due today";
@@ -32,9 +32,8 @@ function taskRow(task, deadline, todayKey) {
     detail: [
       task.courseCode,
       task.status === "in-progress" ? "In progress" : "",
-      deadlineLabel,
-    ].filter(Boolean).join(" · "),
-    state,
+    ].filter(Boolean).join(" \u00B7 "),
+    deadlineLabel, deadlineTime: deadline && task.deadlineTime ? new Date(`2000-01-01T${task.deadlineTime}`).toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit", hour12: true }) : "", state,
     href: task.id == null ? "#/tasks" : `#/tasks/${encodeURIComponent(task.id)}`,
   };
 }
@@ -65,8 +64,9 @@ export function renderHomeTasks(dashboard, today = new Date()) {
     showHomeRows(list, rows, "No open tasks.");
   } catch (error) {
     console.error("Could not load tasks.", error);
-    openCount.textContent = "—";
-    finishedCount.textContent = "—";
-    showHomeRows(list, [], "Couldn’t load tasks.");
+    openCount.textContent = "â€”";
+    finishedCount.textContent = "â€”";
+    showHomeRows(list, [], "Couldnâ€™t load tasks.");
   }
 }
+
