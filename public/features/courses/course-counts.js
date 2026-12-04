@@ -1,5 +1,5 @@
-import { normalizeCourseCode } from "../../services/course-catalog.js";
-import { loadQuizzes } from "../../services/quiz-catalog.js";
+﻿import { normalizeCourseCode } from "../../services/course-catalog.js";
+import { loadQuizzes, loadQuizHistory, quizRewardKey } from "../../services/quiz-catalog.js";
 
 function readTasks() {
   const tasks = JSON.parse(localStorage.getItem("pandora-ii.tasks") ?? "[]");
@@ -40,11 +40,11 @@ export async function loadCourseCounts() {
   const taskCounts = tasks.status === "fulfilled" ? countByCourse(tasks.value) : null;
   const quizCounts = quizzes.status === "fulfilled" ? countByCourse(quizzes.value) : null;
 
-  return (courseCode) => {
+  const history = loadQuizHistory(); const completedTasks = tasks.status === "fulfilled" ? countByCourse(tasks.value.filter(t => Boolean(t.completed))) : null; const completedQuizzes = quizzes.status === "fulfilled" ? countByCourse(quizzes.value.filter(q => history.some(a => a.quizId != null && q.id != null ? a.quizId === q.id : (a.rewardKey ?? quizRewardKey(a)) === quizRewardKey(q)))) : null; return (courseCode) => {
     const code = normalizeCourseCode(courseCode);
 
     return {
-      tasks: taskCounts ? taskCounts.get(code) ?? 0 : null,
+      completedTasks: completedTasks?.get(code) ?? 0, completedQuizzes: completedQuizzes?.get(code) ?? 0, tasks: taskCounts ? taskCounts.get(code) ?? 0 : null,
       quizzes: quizCounts ? quizCounts.get(code) ?? 0 : null,
     };
   };
