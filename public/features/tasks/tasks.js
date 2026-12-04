@@ -1,3 +1,4 @@
+﻿import { openBulkTaskDialog } from "./bulk-task-dialog.js";
 import { globalIcons } from "../../services/theme-packs.js";
 import { activeThemePack } from "../../services/theme-packs.js";
 import { createTaskIcon, openCourseIconPicker } from "../courses/course-icon.js";
@@ -172,7 +173,7 @@ export function renderTasks(container, taskId = null) {
     <p class="task-feedback" role="status"></p>
   `;
 
-  const add = screen.querySelector("[data-add-task]");
+  const add = screen.querySelector("[data-add-task]"); const bulkAdd = document.createElement("button"); bulkAdd.type = "button"; bulkAdd.textContent = "Bulk add"; bulkAdd.setAttribute("aria-haspopup","dialog"); const headingActions = document.createElement("div"); headingActions.className = "bulk-task-heading-actions"; add.before(headingActions); headingActions.append(bulkAdd,add);
   const sort = screen.querySelector("select");
   const filterBar = screen.querySelector(".task-filters");
   const listHeading = screen.querySelector("#task-list-heading");
@@ -513,7 +514,7 @@ export function renderTasks(container, taskId = null) {
     }, add);
   });
 
-  container.replaceChildren(screen);
+  bulkAdd.addEventListener("click",()=>openBulkTaskDialog(bulkAdd,{onSaved(count){tasks=readTasks();activeFilter="open";sort.querySelector('[value="completed"]').disabled=true;if(sort.value==="completed")sort.value="deadline";showTasks();setFeedback(count+" tasks added.");}}).catch(console.error)); container.replaceChildren(screen);
   showRewards();
 
   try {
@@ -534,3 +535,5 @@ export function renderTasks(container, taskId = null) {
     setFeedback("Couldn’t load saved tasks.", true);
   }
 }
+
+
