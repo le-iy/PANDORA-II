@@ -368,3 +368,5 @@
 
 .settings-wallpaper-upload { justify-self: start; }
 .settings-appearance-disclosure-body > input[type="file"][hidden] { display: none; }
+.settings-preference-screen [data-section="backup"]:not([hidden]){grid-column:1/-1;padding:0;border:0;background:transparent;box-shadow:none;min-width:0}.settings-backup-frame{display:block;width:100%;height:calc(100dvh - 220px);min-height:360px;border:0;background:transparent;border-radius:12px}.settings-preference-screen [data-save][hidden],.settings-preference-screen .settings-actions[hidden]{display:none!important}@media(max-width:720px){.settings-backup-frame{height:70dvh;min-height:340px}}
+.settings-preference-screen .settings-preferences>.settings-card[data-section="backup"]:not([hidden]){padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;gap:12px}.settings-preference-screen [data-section="backup"]>h2{margin:0 0 4px}.settings-backup-frame{border:0!important;border-radius:0!important;width:100%;max-width:100%;overflow:hidden}
