@@ -1,4 +1,4 @@
-import { loadCourseCatalog } from "../../services/course-catalog.js";
+﻿import { loadCourseCatalog } from "../../services/course-catalog.js";
 import { createCourseCard } from "./course-card.js";
 import { loadCourseCounts } from "./course-counts.js";
 import { openAddCourse } from "./course-editor.js";
@@ -11,7 +11,7 @@ export async function renderCourses(container) {
 
   screen.innerHTML = `
     <div class="courses-heading">
-      <h1>Courses</h1>
+      <div class="courses-heading-copy"><h1>Courses</h1><p data-course-subtitle>One place to keep learning.</p></div>
       <div class="course-dialog-actions">
         <button class="course-primary-button" type="button"
           data-removed-courses aria-haspopup="dialog">Removed courses</button>
@@ -81,7 +81,7 @@ export async function renderCourses(container) {
   }
 
   function initializeCourses(catalog) {
-    courses = catalog;
+    courses = catalog; screen.querySelector("[data-course-subtitle]").textContent = `${courses.length} ${courses.length === 1 ? "subject" : "subjects"}. One place to keep learning.`;
     filters ??= createCourseFilters(typeBar, semesterSelect, showCourses);
     add.disabled = false;
     toolbar.hidden = false;
