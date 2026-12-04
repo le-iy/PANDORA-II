@@ -1,4 +1,4 @@
-import { loadCourseCatalog } from "../../services/course-catalog.js";
+﻿import { loadCourseCatalog } from "../../services/course-catalog.js";
 
 function addCourseOptions(select, courses, selectedCode) {
   const codes = new Set();
@@ -61,7 +61,7 @@ export function openTaskEditor(task, onSave, trigger, options = {}) {
       }
     </style>
 
-    <h2 id="task-editor-heading">${title}</h2>
+    <div class="task-editor-heading"><div><h2 id="task-editor-heading">${title}</h2><p>Manage your study quest.</p></div><button type="button" class="task-editor-close" aria-label="Close" onclick="this.closest('dialog').close()">&#215;</button></div>
 
     <form class="tasks-form">
       <label>
@@ -120,8 +120,8 @@ export function openTaskEditor(task, onSave, trigger, options = {}) {
   const syncDeadlineTime = () => { timeInput.disabled = !deadlineInput.value; };
   deadlineInput.addEventListener("input", syncDeadlineTime);
   syncDeadlineTime();
-  const rewardInput = form.elements.namedItem("expReward");
-  rewardInput.value = task?.expReward ?? 20;
+  const dateGroup = document.createElement("div"); dateGroup.className = "task-editor-date-group"; deadlineInput.closest("label").before(dateGroup); dateGroup.append(deadlineInput.closest("label"),timeInput.closest("label")); const rewardInput = form.elements.namedItem("expReward");
+  rewardInput.value = task?.expReward ?? 20; const rewardLabel=rewardInput.closest("label"); rewardLabel.classList.add("task-editor-reward"); const rewardCopy=document.createElement("span"); rewardCopy.innerHTML="<strong>EXP reward</strong><small>Earned upon completion</small>"; rewardLabel.replaceChildren(rewardCopy,rewardInput);
 
   form.addEventListener("input", () => {
     feedback.textContent = "";
@@ -192,3 +192,6 @@ export function openTaskEditor(task, onSave, trigger, options = {}) {
     save.disabled = false;
   });
 }
+
+
+
