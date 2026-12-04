@@ -20,7 +20,7 @@ import { openQuizHistory, openQuizInstructions } from "./quiz-dialogs.js";
 import { renderQuizEditor } from "./quiz-editor.js";
 import { openQuizManager } from "./quiz-manage.js";
 
-const pageSize = 6;
+const pageSize = Number.MAX_SAFE_INTEGER;
 const stylesUrl = new URL("../../styles/quiz-dashboard.css", import.meta.url);
 const filters = [
   { id: "all", label: "All quizzes" },
@@ -60,8 +60,8 @@ function createQuizCard(quiz, state, course, { onStart, onManage }) {
   const code = course?.code ?? quiz.courseCode;
   const courseColor = getCourseColor(code);
   if (courseColor) courseBadge.style.setProperty("--quiz-course-color", courseColor);
-  courseBadge.append(createCourseIcon(code), element("span", "", course?.name ? `${course.name} · ${code}` : code));
-  metadata.append(courseBadge, element("span", "quiz-card-reward", `+${quiz.expReward} EXP`));
+  const courseIdentity = element("div","quiz-course-identity"); courseIdentity.append(element("strong","quiz-course-code",code),element("span","quiz-card-course-name",course?.name ?? "Course workspace")); courseBadge.append(createCourseIcon(code),courseIdentity);
+  metadata.append(courseBadge);
 
   const title = element("h2", "quiz-card-title", quiz.title);
   const count = quiz.questions.length;
@@ -72,10 +72,10 @@ function createQuizCard(quiz, state, course, { onStart, onManage }) {
   if (completed) badge.append(createQuizIcon("quizzes/correct-answer"));
   badge.append(filters.find(({ id }) => id === state.status)?.label ?? "Not started");
   const status = element("div", "quiz-card-status-row");
-  status.append(badge, details);
+  status.append(badge,details,element("span","quiz-card-reward",`+${quiz.expReward} EXP`));
 
   const startLabel = state.draft ? "Continue quiz" : completed ? "Retake quiz" : "Start quiz";
-  const start = element("button", completed ? "" : "quiz-dashboard-primary", startLabel);
+  const start = element("button","quiz-dashboard-primary",startLabel);
   start.type = "button";
   start.disabled = count === 0;
   start.setAttribute("aria-haspopup", "dialog");
@@ -88,12 +88,12 @@ function createQuizCard(quiz, state, course, { onStart, onManage }) {
   actions.append(start); const preview = element("button", "quiz-card-preview", "Preview"); preview.type = "button"; preview.setAttribute("aria-haspopup", "dialog"); preview.setAttribute("aria-label", `Preview questions: ${quiz.title}`); preview.addEventListener("click", () => openQuestionBank(quiz, preview)); actions.append(preview);
 
   if (quiz.source === "custom" && quiz.id != null) {
-    const manage = element("button", "quiz-card-manage", "Manage quiz");
+    const manage = element("button","quiz-card-manage","⋮");
     manage.type = "button";
     manage.setAttribute("aria-label", `Manage quiz: ${quiz.title}`);
     manage.setAttribute("aria-haspopup", "dialog");
     manage.addEventListener("click", () => onManage(quiz, state, manage));
-    actions.append(manage);
+    manage.title = "Manage quiz"; metadata.append(manage);
   }
 
   card.append(metadata, title, status);
@@ -124,7 +124,7 @@ export async function renderQuizzes(
 
   screen.innerHTML = `
     <header class="quiz-dashboard-heading">
-      <h1>Quizzes</h1>
+      <div class="quiz-heading-copy"><h1>Quizzes</h1><p ${linked ? "hidden" : ""}>Practice, review, and track your learning.</p></div>
       <div class="quiz-dashboard-actions" ${linked ? "hidden" : ""}>
         <button type="button" data-history aria-haspopup="dialog">Quiz history</button>
         <button type="button" class="quiz-dashboard-primary" data-create>+ Create quiz</button>
@@ -134,13 +134,9 @@ export async function renderQuizzes(
     <p ${linked ? "" : "hidden"}><a href="#/quizzes">View all quizzes</a></p>
 
     <dl class="quiz-dashboard-summary" aria-label="Quiz overview" ${linked ? "hidden" : ""}>
-      <div><dt>Available quizzes</dt><dd data-available>—</dd></div>
+      <div><dt>Total quizzes</dt><dd data-available>—</dd></div>
       <div><dt>In progress</dt><dd data-in-progress>—</dd></div>
-      <div class="quiz-exp-summary">
-        <dt>EXP toward the next level</dt>
-        <dd data-exp aria-live="polite">Loading EXP…</dd>
-        <progress data-exp-progress aria-label="EXP toward the next level" hidden></progress>
-      </div>
+      <div class="quiz-completed-summary"><dt>Completed</dt><dd data-completed>0</dd></div>
     </dl>
 
     <div class="quiz-dashboard-toolbar" ${linked ? "hidden" : ""}>
@@ -173,7 +169,7 @@ export async function renderQuizzes(
     </nav>
   `;
 
-  const summaryIcons = ["navigation/quizzes-tab", "ranks/rank-quiz-solver", "quizzes/hint"];
+  const summaryIcons = ["navigation/quizzes-tab", "ranks/rank-quiz-solver", "quizzes/correct-answer"];
   screen.querySelectorAll(".quiz-dashboard-summary dt").forEach((label, index) => {
     label.prepend(createQuizIcon(summaryIcons[index]));
   });
@@ -218,7 +214,7 @@ export async function renderQuizzes(
     }
   }
 
-  async function updateExperience() {
+  async function updateExperience() { if (!expLabel || !expProgress) return;
     const request = ++experienceRequest;
 
     try {
@@ -240,7 +236,7 @@ export async function renderQuizzes(
 
   function manageQuiz(quiz, state, trigger) {
     openQuizManager(quiz, trigger, {
-      hasDraft: Boolean(state.draft),
+      hasDraft: Boolean(state.draft), onDuplicated(copy) { if (linked) { window.location.hash = "#/quizzes"; return; } reload("Quiz duplicated: " + copy.title); },
 
       onEdit() {
         renderQuizEditor(container, {
@@ -332,7 +328,7 @@ export async function renderQuizzes(
     for (const { state } of entries) totals[state.status] += 1;
 
     screen.querySelector("[data-available]").textContent = String(totals.all);
-    screen.querySelector("[data-in-progress]").textContent = String(totals["in-progress"]);
+    screen.querySelector("[data-in-progress]").textContent = String(totals["in-progress"]); screen.querySelector("[data-completed]").textContent = String(totals.completed);
 
     for (const { id, label } of filters) {
       const button = buttons.get(id);
@@ -372,7 +368,7 @@ export async function renderQuizzes(
     next.disabled = currentPage === pages;
 
     if (count) {
-      status.textContent = `Showing ${offset + 1}–${offset + page.length} of ${count} quizzes`;
+      status.textContent = `Showing all ${count} ${count === 1 ? "quiz" : "quizzes"}`;
     } else {
       status.textContent = empty.hidden ? "No quizzes with this status." : "";
     }
@@ -466,3 +462,7 @@ export async function renderQuizzes(
     console.error("Could not load course details for quizzes.", error);
   }
 }
+
+
+
+
