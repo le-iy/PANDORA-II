@@ -171,8 +171,8 @@ export function renderSettings(container) {
             <section class="settings-card" data-section="backup"
               aria-labelledby="settings-backup-heading">
               <h2 id="settings-backup-heading" tabindex="-1">Backup &amp; Restore</h2>
-              <p>Back up, restore, export reports, or selectively clear your study data.</p>
-              <a class="settings-action" data-backup>Open Backup &amp; Restore</a>
+              
+              <iframe class="settings-backup-frame" data-backup title="Backup and Restore"></iframe>
             </section>
           </div>
 
@@ -241,9 +241,9 @@ export function renderSettings(container) {
   const navButtons = new Map();
   const iconInputs = new Map();
 
-  screen.querySelector("[data-backup]").href = backupUrl.href;
+  const backupFrame = screen.querySelector("[data-backup]"); const embeddedBackupUrl = new URL(backupUrl); embeddedBackupUrl.searchParams.set("embedded","1");
 
-  function selectSection(key) {
+  function selectSection(key) { const isBackup = key === "backup"; saveButton.hidden = isBackup; resetTrigger.closest(".settings-actions").hidden = isBackup; if (isBackup && !backupFrame.hasAttribute("src")) backupFrame.src = embeddedBackupUrl.href;
     for (const panel of form.querySelectorAll(".settings-preferences > [data-section]")) {
       panel.hidden = panel.dataset.section !== key;
     }
@@ -811,3 +811,5 @@ export function renderSettings(container) {
 
   container.replaceChildren(screen);
 }
+
+;window.addEventListener("message",event=>{const frame=document.querySelector(".settings-backup-frame");if(!frame||event.source!==frame.contentWindow||event.data?.type!=="pandora-backup-height")return;const height=Number(event.data.height);if(Number.isFinite(height)&&height>0&&height<100000){frame.style.height=height+"px";frame.style.minHeight="0";}});
