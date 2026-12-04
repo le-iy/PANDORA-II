@@ -1,4 +1,4 @@
-import { decorateScheduleEvent, openScheduleDialog } from "./schedule-dialog.js";
+﻿import { decorateScheduleEvent, openScheduleDialog } from "./schedule-dialog.js";
 import { readPreferences } from "../../services/preferences.js";
 import { datesInMonth, firstOfMonth } from "../../services/calendar-month.js";
 import {
@@ -94,15 +94,15 @@ export function renderSchedule(container, requestedDate = null) {
   const screen = element("section", "schedule-screen schedule-timetable-screen");
   screen.innerHTML = `
     <header class="schedule-page-heading">
-      <h1>Schedule</h1>
+      <div class="schedule-heading-copy"><h1>Schedule</h1><p>Plan your days, stay on track.</p></div>
       <button class="schedule-primary" type="button" data-add-event
         aria-haspopup="dialog">+ Add event</button>
     </header>
 
     <div class="schedule-toolbar schedule-period-bar">
       <div>
-        <h2 id="schedule-period" aria-live="polite"></h2>
-        <label>Go to month <input type="month" data-month></label>
+        <button type="button" class="schedule-period-picker" data-period-picker><span id="schedule-period" aria-live="polite"></span><span aria-hidden="true">&#8964;</span></button>
+        <label class="schedule-month-jump"><input type="month" data-month aria-label="Go to month"></label>
       </div>
       <div class="schedule-actions">
         <button type="button" data-step="-1">‹</button>
@@ -122,11 +122,11 @@ export function renderSchedule(container, requestedDate = null) {
 
       <aside class="schedule-side-panels" aria-label="Schedule overview">
         <section class="schedule-agenda">
-          <h2>Today’s agenda</h2>
+          <h2>Selected day agenda</h2>
           <p data-agenda-date></p>
           <ul class="schedule-agenda-list" data-agenda-list></ul>
           <button type="button" data-today-agenda aria-haspopup="dialog">
-            Manage today’s events
+            Manage events
           </button>
         </section>
 
@@ -159,8 +159,8 @@ export function renderSchedule(container, requestedDate = null) {
   let refreshOnClose = false;
 
   function showSidePanels() {
-    const today = new Date();
-    const todayKey = scheduleDateKey(today);
+    const today = activeDate;
+    const todayKey = scheduleDateKey(new Date());
     const events = sortedEvents(today);
 
     screen.querySelector("[data-agenda-date]").textContent = fullDate.format(today);
@@ -174,7 +174,7 @@ export function renderSchedule(container, requestedDate = null) {
           detail: minutes === null ? "No time set" : formatTime(minutes),
         };
       }),
-      events ? "No events scheduled for today." : "Couldn’t load today’s events.",
+      events ? "No events scheduled for this day." : "Couldn’t load today’s events.",
     );
 
     const deadlineList = screen.querySelector("[data-deadlines]");
@@ -242,7 +242,7 @@ export function renderSchedule(container, requestedDate = null) {
   function makeDayButton(date, events, className, label) {
     const key = scheduleDateKey(date);
     const count = events?.length ?? 0;
-    const control = button(className, label, () => openDay(date, control));
+    const control = button(className, label, () => { activeDate = date; showCalendar(); dayButtons.get(key)?.focus(); });
 
     control.setAttribute("aria-haspopup", "dialog");
     control.setAttribute(
@@ -254,7 +254,7 @@ export function renderSchedule(container, requestedDate = null) {
       control.setAttribute("aria-current", "date");
     }
 
-    dayButtons.set(key, control);
+    control.removeAttribute("aria-haspopup"); control.setAttribute("aria-pressed", String(key === scheduleDateKey(activeDate))); dayButtons.set(key, control);
     return control;
   }
 
@@ -293,7 +293,7 @@ export function renderSchedule(container, requestedDate = null) {
     return byDate;
   }
 
-  function showWeek(deadlines) {
+  function createMobileWeek(dates,labels,dayEvents,deadlines){const mobile=element("div","schedule-mobile-week");const strip=element("div","schedule-mobile-strip");dates.forEach((date,i)=>{const key=scheduleDateKey(date);const control=button("schedule-mobile-date","",()=>{activeDate=date;showCalendar();calendar.querySelector(".schedule-mobile-date[aria-pressed=true]")?.focus();});control.setAttribute("aria-pressed",String(key===scheduleDateKey(activeDate)));control.setAttribute("aria-label",fullDate.format(date));control.append(element("small","",labels[i]),element("strong","",date.getDate()));const dots=element("span","schedule-mobile-dots");if(dayEvents[i].some(e=>!e.task))dots.append(element("i","schedule-dot-event"));if(deadlines.get(key)?.length)dots.append(element("i","schedule-dot-due"));control.append(dots);strip.append(control);});mobile.append(strip);const timeline=element("div","schedule-mobile-timeline");timeline.append(element("h3","",fullDate.format(activeDate)));const tasks=(deadlines.get(scheduleDateKey(activeDate))??[]).map(task=>({title:task.title,time:task.deadlineTime??"",task}));const entries=[...(sortedEvents(activeDate)??[]),...tasks].sort((a,b)=>(minutesFromTime(a.time)??-1)-(minutesFromTime(b.time)??-1));if(!entries.length)timeline.append(element("p","schedule-mobile-empty","Nothing scheduled for this day."));for(const event of entries){const start=minutesFromTime(event.time);const row=element("div","schedule-mobile-timeline-row");row.append(element("span","schedule-mobile-time",start===null?"Untimed":formatTime(start)));let control;if(event.task&&start===null){control=element("a","schedule-time-event");control.href=event.task.id==null?"#/tasks":"#/tasks/"+encodeURIComponent(event.task.id);control.append(element("strong","",event.title),element("span","schedule-time-label",event.task.completed?"Done":"Due"));}else{control=makeEventButton(activeDate,event,start);}if(event.task)control.classList.add("schedule-mobile-task");row.append(control);timeline.append(row);}mobile.append(timeline);return mobile;} function showWeek(deadlines) {
     const first = shiftCalendarDays(activeDate, -calendarWeekdayOffset(activeDate, weekStart));
     const dates = Array.from({ length: 7 }, (_, index) => shiftCalendarDays(first, index));
     const dayEvents = dates.map((date) => {
@@ -396,7 +396,7 @@ export function renderSchedule(container, requestedDate = null) {
     }
 
     scroller.append(table);
-    calendar.replaceChildren(heading, scroller);
+    calendar.replaceChildren(heading, scroller, createMobileWeek(dates,labels,dayEvents,deadlines));
   }
 
   function showMonth(deadlines) {
@@ -419,14 +419,14 @@ export function renderSchedule(container, requestedDate = null) {
 
       if (events?.length) {
         control.classList.add("has-events");
-        const badge = element("span", "schedule-event-count", events.length);
+        const badge = element("span","schedule-month-events"); for(const event of events.slice(0,2)) badge.append(element("span","schedule-month-event",event.title)); if(events.length>2) badge.append(element("span","schedule-month-more","+"+(events.length-2)+" more"));
         badge.setAttribute("aria-hidden", "true");
         control.append(badge);
       }
 
       const due = deadlines.get(scheduleDateKey(date)) ?? [];
       if (due.length) {
-        const badge = element("span", "schedule-event-count", due.length + " due");
+        const badge = element("span","schedule-month-events schedule-month-deadlines"); for(const task of due.slice(0,1)) badge.append(element("span","schedule-month-due",task.title)); if(due.length>1) badge.append(element("span","schedule-month-more","+"+(due.length-1)+" due"));
         badge.setAttribute("aria-hidden", "true");
         control.append(badge);
         control.setAttribute("aria-label", control.getAttribute("aria-label") + ", " + due.length + (due.length === 1 ? " task due" : " tasks due"));
@@ -453,7 +453,7 @@ export function renderSchedule(container, requestedDate = null) {
 
     const deadlines = readDeadlinesByDate();
     if (view === "week") showWeek(deadlines);
-    else showMonth(deadlines);
+    else showMonth(deadlines); showSidePanels();
   }
 
   for (const control of stepButtons) {
@@ -473,7 +473,7 @@ export function renderSchedule(container, requestedDate = null) {
     });
   }
 
-  month.addEventListener("change", () => {
+  screen.querySelector("[data-period-picker]").addEventListener("click",()=>{try{month.showPicker();}catch{month.focus();}}); month.addEventListener("change", () => {
     const selected = parseScheduleDate(`${month.value}-01`);
     if (selected) activeDate = selected;
     showCalendar();
@@ -486,7 +486,7 @@ export function renderSchedule(container, requestedDate = null) {
     dayButtons.get(scheduleDateKey(activeDate))?.focus();
   });
 
-  agenda.addEventListener("click", () => openDay(new Date(), agenda));
+  agenda.addEventListener("click", () => openDay(activeDate, agenda));
   add.addEventListener("click", () => openDay(activeDate, add, { chooseDate: true }));
 
   container.replaceChildren(screen);
@@ -499,3 +499,11 @@ export function renderSchedule(container, requestedDate = null) {
     feedback.textContent = "Invalid date link. Showing the current week.";
   }
 }
+
+
+
+
+
+
+
+
