@@ -1,4 +1,4 @@
- import { loadCourseCounts } from "./course-counts.js";
+﻿ import { loadCourseCounts } from "./course-counts.js";
 import { courseSemesterLabel } from "../../services/course-catalog.js";
 import { activeThemePack, themeStorageKey } from "../../services/theme-packs.js";
 import {
@@ -246,7 +246,7 @@ function createProgress(course) {
 
   const percentage = Math.min(100, Math.max(0, value));
   const panel = element("div", "course-progress");
-  const label = element("p", "", "Progress");
+  const label = element("p", "", "Course progress");
   label.append(element("strong", "", `${percentage}%`));
 
   const progress = document.createElement("progress");
@@ -298,7 +298,7 @@ export function createCourseCard(course, counts) {
   iconButton.append(createCourseIcon(course.code));
   iconButton.addEventListener("click", () => openAppearance(card, iconButton, course));
 
-  identity.append(iconButton, element("p", "course-code", course.code));
+  const identityText = element("div", "course-identity-text"); identityText.append(element("p", "course-code", course.code),element("p","course-workspace-label","Course workspace")); identity.append(iconButton,identityText);
 
   const type = course.type === "laboratory" ? "Laboratory" : "Lecture";
   metadata.append(identity, element("p", "course-type", type));
@@ -326,7 +326,7 @@ export function createCourseCard(course, counts) {
     card.append(element("p", "course-semester-label", courseSemesterLabel(course.semester)));
   }
 
-  const progress = createProgress(course);
+  const progress = createProgress({...course,progress:0});
   if (progress) card.append(progress);
 
   const footer = element("div", "course-card-footer");
@@ -337,13 +337,15 @@ export function createCourseCard(course, counts) {
   );
 
   footer.append(activity);
-  card.append(footer);
+  card.append(footer); function updateCardProgress(data) { const ratios=[]; if(data?.tasks>0) ratios.push((data.completedTasks??0)/data.tasks); if(data?.quizzes>0) ratios.push((data.completedQuizzes??0)/data.quizzes); const percent=ratios.length?Math.min(100,Math.max(0,Number((100*ratios.reduce((a,b)=>a+b,0)/ratios.length).toFixed(1)))):0; progress.querySelector("strong").textContent=data?.tasks==null||data?.quizzes==null?"--":`${percent}%`; progress.querySelector("progress").value=percent; } updateCardProgress(counts);
 
   return {
     element: card,
 
     updateCounts(nextCounts) {
-      activity.textContent = describeCounts(nextCounts);
+      activity.textContent = describeCounts(nextCounts); updateCardProgress(nextCounts);
     },
   };
 }
+
+
