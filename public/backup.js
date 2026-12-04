@@ -159,3 +159,6 @@ dialog.addEventListener("close", () => {
 });
 
 const restoreMode = document.querySelector("#restore-mode"); const replaceFiles = document.querySelector("#replace-files"); const syncRestoreMode = () => { document.querySelector("#replace-files-label").hidden = restoreMode.value !== "replace"; if (restoreMode.value !== "replace") replaceFiles.checked = false; }; restoreMode.addEventListener("change",syncRestoreMode); restoreForm.addEventListener("reset",()=>queueMicrotask(syncRestoreMode)); syncRestoreMode(); confirm.addEventListener("click",event=>{if(pendingPlan?.replaceEntries && !restoring && window.prompt("This overwrites existing study data. Keep a verified recovery backup. Type RESTORE to continue.")!=="RESTORE"){event.preventDefault();event.stopImmediatePropagation();}},true);
+
+if (new URLSearchParams(location.search).get("embedded") === "1") document.documentElement.classList.add("backup-embedded");
+if(new URLSearchParams(location.search).get("embedded")==="1"){const page=document.querySelector(".backup-page");if(page){const resize=()=>window.parent.postMessage({type:"pandora-backup-height",height:Math.ceil(page.getBoundingClientRect().height)+8},"*");new ResizeObserver(resize).observe(page);window.addEventListener("load",resize);resize();}}
